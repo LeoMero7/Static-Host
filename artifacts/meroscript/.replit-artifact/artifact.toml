@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "MeroScript"
+version = "1.0.0"
+id = "artifacts/meroscript"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25490
+
+[services.development]
+run = "pnpm --filter @workspace/meroscript run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/meroscript", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/meroscript/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25490"
+BASE_PATH = "/"

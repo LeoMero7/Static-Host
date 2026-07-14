@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<!-- skill:chrome -->
+<style>
+/* Credit line — bottom-right */
+.design-ui-credit {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  font: 11px/1 system-ui, sans-serif;
+  color: rgba(128,128,128,0.5);
+  pointer-events: none;
+  z-index: 2147483647;
+  transition: opacity 0.4s ease;
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+
+/* Hide chrome on touch devices */
+@media (hover: none) {
+  .design-ui-credit { display: none; }
+}
+
+/* Print fixes */
+@media print {
+  * {
+    transition: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .design-ui-credit { display: none !important; }
+}
+
+</style>
+<script>
+(function () {
+    // Design-ui pages are single compositions, so the whole body is editable.
+    function markEditable() {
+        document.body.classList.add('artifact-editable');
+    }
+
+    // Credit badge with idle-fade. Hover devices only.
+    function initChromeUI() {
+        if (!matchMedia('(hover: hover)').matches) return;
+
+        var credit = document.createElement('div');
+        credit.className = 'design-ui-credit';
+        credit.setAttribute('aria-hidden', 'true');
+        credit.innerHTML = '\u{1F49C} by ClickUp Brain';
+        document.body.appendChild(credit);
+
+        var timer = null;
+        var fade = function (out) { credit.style.opacity = out ? '0' : ''; };
+        fade(true);
+        var show = function () {
+            fade(false);
+            clearTimeout(timer);
+            timer = setTimeout(function () { fade(true); }, 3000);
+        };
+        document.addEventListener('mousemove', show);
+        show();
+    }
+
+    function init() {
+        markEditable();
+        initChromeUI();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+
+</script>
+<!-- /skill:chrome -->
+<!-- skill:libraries -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js" integrity="sha384-wHFvAtjmgnkA2PJcMsDaCgdipf7X7YV44X/igbLHpvGiq6T5/PvFKl93grpvtbQT" crossorigin="anonymous"></script>
+<script>document.addEventListener("DOMContentLoaded",()=>lucide.createIcons())</script>
+<!-- /skill:libraries -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MeroScript — Project Hub</title>
+
+<!--
+  ============================================================================
+  MeroScript · single-file project hub  (with a built-in Admin Panel)
+  ============================================================================
+
+  MANAGE CARDS (no code):
+  • Click "Admin Panel" in the nav → enter PIN 0512 (change: const ADMIN_PIN).
+  • Add / edit / delete cards. Everything AUTOSAVES to this browser instantly,
+    including uploaded HTML, and returns when you come back.
+  • Each card: name, tag (badge), description, cover image (URL or upload), and
+    an HTML mini-site (upload .html or paste code). "Run" plays it inside MeroScript.
+  • When running a mini-site, the top bar auto-hides. Use the arrow at the top
+    to pull it down / push it back up.
+  • Any data a mini-site itself saves (its own localStorage) is stored in
+    MeroScript's storage, so it persists between runs.
+
+  To publish permanent public cards, edit  const defaultProjects = [ ... ]  below.
+  Fields: { name, tag, description, image, html }.
+  ============================================================================
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --a1: oklch(84% 0.12 68);
+    --a2: oklch(70% 0.21 22);
+    --a3: oklch(64% 0.25 332);
+    --accent-grad: linear-gradient(115deg, var(--a1), var(--a2) 48%, var(--a3));
+    --accent-glow: oklch(66% 0.22 340 / 0.45);
+    --ok: oklch(72% 0.16 155);
+    --danger: oklch(64% 0.2 25);
+    --e-out:  cubic-bezier(0.16, 1, 0.3, 1);
+    --e-quart:cubic-bezier(0.25, 1, 0.5, 1);
+    --e-io:   cubic-bezier(0.65, 0, 0.35, 1);
+    --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+    --sp-6: 24px; --sp-8: 32px; --sp-12: 48px; --sp-16: 64px; --sp-24: 96px;
+  }
+  :root[data-theme="dark"] {
+    --bg: oklch(15% 0.018 285); --surface: oklch(19.5% 0.021 285); --surface-2: oklch(24% 0.024 285); --surface-3: oklch(28% 0.026 285);
+    --border: oklch(32% 0.022 285); --border-soft: oklch(28% 0.02 285);
+    --text: oklch(96% 0.008 285); --muted: oklch(72% 0.016 285); --faint: oklch(58% 0.016 285);
+    --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.4), 0 18px 40px -20px oklch(0% 0 0 / 0.6);
+    --shadow-hi:   0 2px 4px oklch(0% 0 0 / 0.5), 0 40px 70px -28px oklch(0% 0 0 / 0.75);
+    --grid-line: oklch(100% 0 0 / 0.04); --cover-scrim: oklch(15% 0.02 285 / 0.6);
+  }
+  :root[data-theme="light"] {
+    --bg: oklch(97.5% 0.005 285); --surface: oklch(100% 0 0); --surface-2: oklch(96.5% 0.006 285); --surface-3: oklch(93.5% 0.008 285);
+    --border: oklch(88% 0.01 285); --border-soft: oklch(91.5% 0.008 285);
+    --text: oklch(26% 0.02 285); --muted: oklch(46% 0.02 285); --faint: oklch(60% 0.018 285);
+    --shadow-card: 0 1px 2px oklch(30% 0.02 285 / 0.06), 0 16px 36px -22px oklch(30% 0.03 285 / 0.28);
+    --shadow-hi:   0 2px 6px oklch(30% 0.02 285 / 0.1), 0 34px 60px -28px oklch(30% 0.04 285 / 0.4);
+    --grid-line: oklch(40% 0.02 285 / 0.05); --cover-scrim: oklch(20% 0.02 285 / 0.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: "Inter", system-ui, sans-serif; font-weight: 400; line-height: 1.6; letter-spacing: 0.01em; -webkit-font-smoothing: antialiased; overflow-x: hidden; font-optical-sizing: auto; transition: background 0.5s var(--e-quart), color 0.5s var(--e-quart); }
+  body.intro-open { overflow: hidden; height: 100vh; }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", sans-serif; text-wrap: balance; line-height: 1.05; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--a3); color: oklch(98% 0.01 320); }
+
+  /* ===================== INTRO ===================== */
+  .intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: oklch(15% 0.018 285); overflow: hidden; transition: opacity 0.9s var(--e-io), transform 1s var(--e-out), filter 0.9s var(--e-io); transform-origin: center 40%; }
+  .intro canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .blobs { position: absolute; inset: -20%; filter: blur(60px); opacity: 0.55; }
+  .blob { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; will-change: transform; }
+  .blob.b1 { background: radial-gradient(circle, oklch(70% 0.2 22 / 0.9), transparent 62%); top: -12%; left: -8%; animation: drift1 22s var(--e-io) infinite; }
+  .blob.b2 { background: radial-gradient(circle, oklch(64% 0.24 332 / 0.85), transparent 62%); bottom: -18%; right: -10%; animation: drift2 26s var(--e-io) infinite; }
+  .blob.b3 { background: radial-gradient(circle, oklch(78% 0.14 70 / 0.7), transparent 60%); top: 30%; right: 18%; animation: drift3 30s var(--e-io) infinite; }
+  @keyframes drift1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(14vmax,8vmax) scale(1.15)} }
+  @keyframes drift2 { 0%,100%{transform:translate(0,0) scale(1.05)} 50%{transform:translate(-12vmax,-6vmax) scale(0.9)} }
+  @keyframes drift3 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-8vmax,10vmax) scale(1.2)} }
+  .grid-overlay { position: absolute; inset: 0; pointer-events: none; opacity: 0.5; background-image: linear-gradient(oklch(100% 0 0 / 0.04) 1px, transparent 1px), linear-gradient(90deg, oklch(100% 0 0 / 0.04) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(circle at 50% 45%, black, transparent 75%); animation: gridpan 40s linear infinite; }
+  @keyframes gridpan { to { background-position: 64px 64px; } }
+  .intro-inner { position: relative; z-index: 2; text-align: center; padding: var(--sp-6); display: flex; flex-direction: column; align-items: center; gap: var(--sp-6); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.32em; text-transform: uppercase; color: oklch(72% 0.016 285); font-weight: 600; opacity: 0; animation: fadeUp 0.8s var(--e-out) 0.1s forwards; }
+  .wordmark { font-size: clamp(3rem, 13vw, 9rem); font-weight: 800; letter-spacing: -0.03em; display: flex; flex-wrap: wrap; justify-content: center; }
+  .wordmark span { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 26px var(--accent-glow)); opacity: 0; transform: translateY(0.55em) rotate(6deg); animation: letterIn 0.85s var(--e-out) forwards; animation-delay: calc(0.35s + var(--i) * 0.06s); }
+  @keyframes letterIn { from { opacity: 0; transform: translateY(0.55em) rotate(6deg); filter: drop-shadow(0 0 0 transparent) blur(8px); } to { opacity: 1; transform: translateY(0) rotate(0); filter: drop-shadow(0 0 26px var(--accent-glow)) blur(0); } }
+  .intro-tag { max-width: 42ch; color: oklch(72% 0.016 285); font-size: clamp(1rem, 2.2vw, 1.2rem); opacity: 0; animation: fadeUp 0.9s var(--e-out) 0.95s forwards; }
+  .enter-btn { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); font-family: "Inter", sans-serif; font-weight: 600; font-size: 1.05rem; color: oklch(20% 0.02 320); background: var(--accent-grad); border: none; border-radius: 100px; box-shadow: 0 10px 30px -8px var(--accent-glow), inset 0 1px 0 oklch(100% 0 0 / 0.4); opacity: 0; animation: fadeUp 0.9s var(--e-out) 1.25s forwards; transition: transform 0.35s var(--e-out), box-shadow 0.35s var(--e-out); }
+  .enter-btn:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 18px 44px -8px var(--accent-glow), inset 0 1px 0 oklch(100% 0 0 / 0.5); }
+  .enter-btn:active { transform: translateY(-1px) scale(0.99); }
+  .enter-btn i { width: 20px; height: 20px; transition: transform 0.35s var(--e-out); }
+  .enter-btn:hover i { transform: translateX(4px); }
+  .ripple { position: absolute; border-radius: 50%; transform: translate(-50%,-50%) scale(0); background: oklch(100% 0 0 / 0.45); pointer-events: none; animation: ripple 0.65s var(--e-out) forwards; }
+  @keyframes ripple { to { transform: translate(-50%,-50%) scale(1); opacity: 0; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .intro.leaving { opacity: 0; transform: scale(1.08); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); pointer-events: none; }
+  .intro.leaving .intro-inner { transform: scale(0.94); transition: transform 0.9s var(--e-io); opacity: 0; }
+
+  /* ===================== MAIN PAGE ===================== */
+  .page { opacity: 0; transform: scale(0.985); transition: opacity 1s var(--e-out) 0.25s, transform 1.1s var(--e-out) 0.25s; }
+  .page.revealed { opacity: 1; transform: scale(1); }
+  .wrap { width: min(1200px, 92vw); margin-inline: auto; }
+  .nav { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) 0; background: color-mix(in oklch, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border-soft); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; width: min(1200px,92vw); }
+  .logo { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 10px; }
+  .logo .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent-grad); box-shadow: 0 0 14px var(--accent-glow); }
+  .nav-links { display: flex; align-items: center; gap: var(--sp-6); }
+  .nav-links a { color: var(--muted); font-size: 0.94rem; font-weight: 500; transition: color 0.25s var(--e-quart); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { display: inline-flex; align-items: center; gap: 7px; color: var(--text) !important; padding: 8px 18px; border: 1px solid var(--border); border-radius: 100px; cursor: pointer; font-family: inherit; font-size: 0.94rem; font-weight: 500; background: none; transition: border-color 0.3s, background 0.3s, transform 0.3s var(--e-out); }
+  .nav-cta:hover { border-color: var(--a3); background: color-mix(in oklch, var(--a3) 14%, transparent); transform: translateY(-1px); }
+  .nav-cta i { width: 15px; height: 15px; }
+  .theme-toggle { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background 0.3s, border-color 0.3s, transform 0.4s var(--e-out); }
+  .theme-toggle:hover { border-color: var(--a3); transform: rotate(-18deg) scale(1.06); }
+  .theme-toggle i { width: 18px; height: 18px; }
+
+  .hero { position: relative; padding: clamp(64px, 12vw, 150px) 0 clamp(48px, 7vw, 90px); }
+  .hero::before { content: ""; position: absolute; top: -10%; left: 50%; transform: translateX(-50%); width: 70vw; height: 60vh; pointer-events: none; background: radial-gradient(ellipse at center, oklch(64% 0.22 332 / 0.16), transparent 68%); filter: blur(20px); }
+  .hero .wrap { position: relative; }
+  .hero .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 6px 14px; border: 1px solid var(--border); border-radius: 100px; margin-bottom: var(--sp-6); }
+  .hero .kicker .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--a1); box-shadow: 0 0 10px var(--a1); animation: pulse 2.4s var(--e-io) infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  .hero h1 { font-size: clamp(2.6rem, 6.5vw, 5rem); font-weight: 800; letter-spacing: -0.035em; max-width: 16ch; }
+  .hero h1 em { font-style: normal; color: var(--a1); }
+  .hero p { margin-top: var(--sp-6); color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); max-width: 56ch; }
+  .scroll-cue { margin-top: var(--sp-12); display: inline-flex; align-items: center; gap: 10px; color: var(--faint); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .scroll-cue i { animation: bob 2s var(--e-io) infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(5px)} }
+
+  .projects { padding: clamp(40px, 6vw, 80px) 0 var(--sp-24); }
+  .section-head { display: flex; align-items: end; justify-content: space-between; gap: var(--sp-6); margin-bottom: var(--sp-12); flex-wrap: wrap; }
+  .section-head h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.02em; }
+  .section-head p { color: var(--muted); max-width: 40ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sp-8); }
+
+  .card { position: relative; background: var(--surface); border: 1px solid var(--border-soft); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; opacity: 0; transform: translateY(34px); transition: opacity 0.7s var(--e-out), transform 0.7s var(--e-out), border-color 0.4s var(--e-quart), box-shadow 0.4s var(--e-quart), background 0.5s var(--e-quart); }
+  .card.in-view { opacity: 1; transform: translateY(0); transition-delay: calc(var(--i) * 90ms); }
+  .card:hover { transform: translateY(-8px); border-color: oklch(60% 0.16 332 / 0.55); box-shadow: var(--shadow-hi), 0 0 0 1px oklch(64% 0.2 332 / 0.3); }
+  .card-cover { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+  .card-cover img, .card-cover .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s var(--e-out); }
+  .card:hover .card-cover img, .card:hover .card-cover .fallback { transform: scale(1.07); }
+  .card-cover::after { content:""; position:absolute; inset:0; background: linear-gradient(to top, var(--cover-scrim), transparent 55%); }
+  .fallback { display: grid; place-items: center; }
+  .fallback span { font-family: "Bricolage Grotesque"; font-weight: 800; font-size: 4.5rem; color: oklch(100% 0 0 / 0.9); mix-blend-mode: overlay; }
+  .badge-html { position: absolute; top: 12px; left: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; padding: 5px 10px; border-radius: 100px; background: color-mix(in oklch, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid var(--border); }
+  .badge-html i { width: 13px; height: 13px; color: var(--a1); }
+  .card-body { padding: var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-3); flex: 1; }
+  .card-body h3 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.015em; }
+  .card-body p { color: var(--muted); font-size: 0.97rem; line-height: 1.55; flex: 1; }
+  .run { align-self: flex-start; margin-top: var(--sp-2); display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; color: var(--text); padding: 10px 18px; border-radius: 100px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; font-family: inherit; transition: transform 0.3s var(--e-out), background 0.3s, border-color 0.3s, color 0.3s; }
+  .run i { width: 17px; height: 17px; transition: transform 0.3s var(--e-out); }
+  .run:hover { background: var(--accent-grad); color: oklch(20% 0.02 320); border-color: transparent; transform: translateY(-2px); }
+  .run:hover i { transform: scale(1.12); }
+  .run:disabled { opacity: 0.5; cursor: not-allowed; }
+  .run:disabled:hover { background: var(--surface-2); color: var(--text); transform: none; border-color: var(--border); }
+
+  footer { border-top: 1px solid var(--border-soft); padding: var(--sp-12) 0; }
+  footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); flex-wrap: wrap; color: var(--faint); font-size: 0.9rem; }
+  footer .logo { color: var(--text); }
+
+  /* ===================== DIALOGS ===================== */
+  dialog { border: none; padding: 0; background: transparent; color: var(--text); max-width: 100vw; max-height: 100vh; }
+  dialog[open] { position: fixed; inset: 0; margin: auto; width: max-content; height: max-content; animation: dlgIn 0.4s var(--e-out); }
+  dialog::backdrop { background: oklch(10% 0.02 285 / 0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  @keyframes dlgIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+  .pin-card { width: min(400px, 92vw); background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: var(--sp-8); box-shadow: var(--shadow-hi); text-align: center; }
+  .pin-card .lock { width: 52px; height: 52px; margin: 0 auto var(--sp-4); display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); }
+  .pin-card .lock i { width: 24px; height: 24px; color: var(--a1); }
+  .pin-card h3 { font-size: 1.5rem; font-weight: 700; }
+  .pin-card p { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin: var(--sp-6) 0; }
+  .pin-dots .d { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); transition: background 0.2s, border-color 0.2s, transform 0.2s var(--e-out); }
+  .pin-dots .d.on { background: var(--accent-grad); border-color: transparent; transform: scale(1.15); }
+  .pin-input { position: absolute; opacity: 0; pointer-events: none; }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: var(--sp-4); }
+  .pin-pad button { padding: 16px 0; font-size: 1.2rem; font-weight: 600; font-family: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 14px; cursor: pointer; transition: background 0.2s, transform 0.15s var(--e-out); }
+  .pin-pad button:hover { background: var(--surface-3); }
+  .pin-pad button:active { transform: scale(0.94); }
+  .pin-err { color: var(--danger); font-size: 0.88rem; min-height: 1.2em; margin-top: 10px; }
+  .shake { animation: shake 0.4s var(--e-io); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+
+  .admin { width: min(920px, 94vw); max-height: 90vh; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-hi); display: flex; flex-direction: column; overflow: hidden; }
+  .admin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-6); border-bottom: 1px solid var(--border-soft); }
+  .admin-head h2 { font-size: 1.4rem; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; }
+  .admin-head h2 i { width: 20px; height: 20px; color: var(--a1); }
+  .save-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 600; color: var(--ok); padding: 5px 12px; border-radius: 100px; background: oklch(72% 0.16 155 / 0.12); border: 1px solid oklch(72% 0.16 155 / 0.3); opacity: 0; transition: opacity 0.3s; }
+  .save-chip.show { opacity: 1; }
+  .save-chip i { width: 14px; height: 14px; }
+  .icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-soft); color: var(--muted); cursor: pointer; transition: background 0.2s, color 0.2s; }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn i { width: 18px; height: 18px; }
+  .admin-body { padding: var(--sp-6); overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-4); }
+  .admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+  .admin-toolbar .count { color: var(--faint); font-size: 0.9rem; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-family: inherit; font-weight: 600; font-size: 0.92rem; padding: 10px 16px; border-radius: 12px; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); transition: background 0.2s, transform 0.2s var(--e-out), border-color 0.2s; }
+  .btn:hover { background: var(--surface-3); transform: translateY(-1px); }
+  .btn i { width: 16px; height: 16px; }
+  .btn-accent { background: var(--accent-grad); color: oklch(20% 0.02 320); border-color: transparent; }
+  .btn-ghost { background: none; }
+  .btn-danger { color: var(--danger); border-color: oklch(64% 0.2 25 / 0.4); }
+  .btn-danger:hover { background: oklch(64% 0.2 25 / 0.12); }
+
+  .editor { border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface-2); overflow: hidden; }
+  .editor summary { list-style: none; cursor: pointer; padding: var(--sp-4); display: flex; align-items: center; gap: 12px; }
+  .editor summary::-webkit-details-marker { display: none; }
+  .editor summary .thumb { width: 46px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface-3); display: grid; place-items: center; font-family: "Bricolage Grotesque"; font-weight: 800; }
+  .editor summary .meta { flex: 1; min-width: 0; }
+  .editor summary .meta strong { display: block; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .editor summary .meta small { color: var(--faint); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .editor summary .chev { color: var(--faint); transition: transform 0.3s var(--e-out); }
+  .editor[open] summary .chev { transform: rotate(90deg); }
+  .editor-fields { padding: 0 var(--sp-4) var(--sp-4); display: grid; gap: var(--sp-4); grid-template-columns: 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+  .field input[type=text], .field textarea { width: 100%; font-family: inherit; font-size: 0.92rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+  .field textarea { resize: vertical; min-height: 92px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.84rem; line-height: 1.5; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--a3); box-shadow: 0 0 0 3px oklch(64% 0.25 332 / 0.2); }
+  .field .hint { font-size: 0.76rem; color: var(--faint); }
+  .filerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .filerow .file-btn { position: relative; overflow: hidden; }
+  .filerow .file-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .filerow .fname { font-size: 0.8rem; color: var(--faint); }
+  .editor-foot { display: flex; justify-content: space-between; gap: 10px; padding: var(--sp-4); border-top: 1px solid var(--border-soft); }
+  .empty { text-align: center; color: var(--faint); padding: var(--sp-12) var(--sp-4); border: 1px dashed var(--border); border-radius: 16px; }
+
+  /* Confirm dialog */
+  .confirm-card { width: min(400px, 92vw); background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: var(--sp-8); box-shadow: var(--shadow-hi); text-align: center; }
+  .confirm-card .warn { width: 52px; height: 52px; margin: 0 auto var(--sp-4); display: grid; place-items: center; border-radius: 50%; background: oklch(64% 0.2 25 / 0.14); border: 1px solid oklch(64% 0.2 25 / 0.35); }
+  .confirm-card .warn i { width: 24px; height: 24px; color: var(--danger); }
+  .confirm-card h3 { font-size: 1.3rem; font-weight: 700; }
+  .confirm-card p { color: var(--muted); font-size: 0.94rem; margin-top: 8px; }
+  .confirm-actions { display: flex; gap: 10px; justify-content: center; margin-top: var(--sp-6); }
+
+  /* ===================== IN-PAGE SITE VIEWER ===================== */
+  .viewer { position: fixed; inset: 0; z-index: 120; display: none; background: var(--bg); }
+  .viewer.open { display: block; animation: viewerIn 0.45s var(--e-out); }
+  @keyframes viewerIn { from { opacity: 0; transform: scale(0.99); } to { opacity: 1; transform: none; } }
+  .viewer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; }
+  /* Top bar: hidden (up) by default while running */
+  .viewer-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-4); background: color-mix(in oklch, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border-soft); transform: translateY(-105%); transition: transform 0.45s var(--e-out); }
+  .viewer.bar-open .viewer-bar { transform: translateY(0); }
+  .viewer-bar .vtitle { font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .viewer-bar .vtitle i { width: 16px; height: 16px; color: var(--a1); flex: none; }
+  .viewer-bar .vtitle span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .viewer-bar .spacer { flex: 1; }
+  .viewer-bar .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--faint); padding: 4px 10px; border: 1px solid var(--border-soft); border-radius: 100px; }
+  .viewer-bar .pill i { width: 13px; height: 13px; }
+  /* Always-visible arrow toggle */
+  .viewer-toggle { position: absolute; top: 8px; left: 50%; z-index: 6; transform: translateX(-50%); width: 44px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 100px; background: color-mix(in oklch, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--text); cursor: pointer; box-shadow: 0 6px 18px -8px oklch(0% 0 0 / 0.5); transition: transform 0.45s var(--e-out), background 0.25s; }
+  .viewer-toggle:hover { background: var(--surface-3); }
+  .viewer.bar-open .viewer-toggle { transform: translateX(-50%) translateY(52px); }
+  .viewer-toggle i { width: 18px; height: 18px; transition: transform 0.4s var(--e-out); }
+  .viewer.bar-open .viewer-toggle i { transform: rotate(180deg); }
+
+  @media (max-width: 680px) {
+    .nav-links a { display: none; }
+    .grid { grid-template-columns: 1fr; gap: var(--sp-6); }
+    .hero { padding-top: 72px; }
+    .editor-fields { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto; }
+    .wordmark span, .eyebrow, .intro-tag, .enter-btn, .card { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body class="intro-open">
+
+  <!-- ===================== INTRO SCREEN ===================== -->
+  <div class="intro" id="intro">
+    <canvas id="fx"></canvas>
+    <div class="blobs"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+    <div class="grid-overlay"></div>
+    <div class="intro-inner">
+      <div class="eyebrow">By: Marwan Mohammed</div>
+      <h1 class="wordmark" id="wordmark" aria-label="MeroScript"></h1>
+      <p class="intro-tag">One place for everything I build. Tools, experiments, and mini-sites, all under one roof.</p>
+      <button class="enter-btn" id="enterBtn" aria-label="Enter site"><span>Enter</span><i data-lucide="arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN PAGE ===================== -->
+  <div class="page" id="page" aria-hidden="true">
+    <header class="nav">
+      <div class="wrap">
+        <a href="#" class="logo"><span class="dot"></span>MeroScript</a>
+        <nav class="nav-links">
+          <a href="#about">About</a>
+          <a href="#work">Projects</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme"><i data-lucide="moon"></i></button>
+          <button class="nav-cta" id="adminOpen"><i data-lucide="lock"></i> Admin Panel</button>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero" id="about">
+      <div class="wrap">
+        <span class="kicker"><span class="pulse"></span>Programming On</span>
+        <h1>A hub for everything <em>I build</em>.</h1>
+        <p>MeroScript is my home base: a curated collection of the tools, sites, and side-projects I design and ship. Pick one below and run it.</p>
+        <div class="scroll-cue"><i data-lucide="arrow-down"></i> Scroll to explore</div>
+      </div>
+    </section>
+
+    <section class="projects" id="work">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Selected work</h2>
+          <p>Every card is a self-contained mini-site. Hit Run and it plays right here inside MeroScript.</p>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <a href="#" class="logo"><span class="dot"></span>MeroScript</a>
+        <span>© <span id="year"></span> MeroScript. Built with care.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================== IN-PAGE SITE VIEWER ===================== -->
+  <div class="viewer" id="viewer" aria-hidden="true">
+    <iframe id="viewerFrame" title="Hosted mini-site" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock"></iframe>
+    <button class="viewer-toggle" id="viewerToggle" aria-label="Show or hide top bar" title="Show / hide bar"><i data-lucide="chevron-down"></i></button>
+    <div class="viewer-bar">
+      <button class="btn" id="viewerBack"><i data-lucide="arrow-left"></i> Back to hub</button>
+      <div class="vtitle"><i data-lucide="layout"></i><span id="viewerTitle">Project</span></div>
+      <div class="spacer"></div>
+      <span class="pill"><i data-lucide="shield-check"></i> Running inside MeroScript</span>
+    </div>
+  </div>
+
+  <!-- ===================== PIN GATE ===================== -->
+  <dialog id="pinDialog">
+    <div class="pin-card" id="pinCard">
+      <div class="lock"><i data-lucide="lock"></i></div>
+      <h3>Admin access</h3>
+      <p>Enter your 4-digit PIN to manage cards.</p>
+      <div class="pin-dots" id="pinDots"><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div>
+      <input class="pin-input" id="pinInput" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" />
+      <div class="pin-pad" id="pinPad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="clear" class="btn-ghost">✕</button><button data-k="0">0</button><button data-k="back">⌫</button>
+      </div>
+      <div class="pin-err" id="pinErr"></div>
+    </div>
+  </dialog>
+
+  <!-- ===================== DELETE CONFIRM ===================== -->
+  <dialog id="confirmDialog">
+    <div class="confirm-card">
+      <div class="warn"><i data-lucide="trash-2"></i></div>
+      <h3>Delete this card?</h3>
+      <p id="confirmText">This can't be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk"><i data-lucide="trash-2"></i> Delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== ADMIN PANEL ===================== -->
+  <dialog id="adminDialog">
+    <div class="admin">
+      <div class="admin-head">
+        <h2><i data-lucide="sliders-horizontal"></i> Manage projects</h2>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span class="save-chip" id="saveChip"><i data-lucide="check"></i> Saved</span>
+          <button class="icon-btn" id="adminClose" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div class="admin-body">
+        <div class="admin-toolbar">
+          <span class="count" id="count"></span>
+          <button class="btn btn-accent" id="addBtn"><i data-lucide="plus"></i> Add project</button>
+        </div>
+        <div id="editors"></div>
+      </div>
+    </div>
+  </dialog>
+
+<script>
+/* ============================================================================
+   ▼▼▼  STARTER CARDS (public / permanent defaults)  ▼▼▼
+   Fields: { name, tag, description, image, html }  — "tag" is the little badge.
+   ============================================================================ */
+const demo = (title, body, bg) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;text-align:center;color:#fff;background:${bg};padding:40px}h1{font-size:clamp(2rem,7vw,4rem);margin-bottom:16px}p{font-size:1.1rem;opacity:.85;max-width:40ch}</style></head><body><div><h1>${title}</h1><p>${body}</p></div></body></html>`;
+
+const defaultProjects = [
+  { name: "Nebula Notes", tag: "Mini-site", description: "A distraction-free markdown notebook with local-first sync and a focus timer baked in.", image: "", html: demo("Nebula Notes", "A demo mini-site running inside MeroScript. Replace this HTML from the Admin Panel.", "radial-gradient(circle at 30% 20%,#5b3cc4,#12102b)") },
+  { name: "PixelForge",   tag: "Tool",      description: "Browser-based sprite editor for pixel artists. Export to spritesheets, GIFs, and PNG in one click.", image: "", html: demo("PixelForge", "Upload your own .html in the Admin Panel and it plays right here.", "radial-gradient(circle at 70% 30%,#c43c6e,#2b1020)") },
+  { name: "Tempo",        tag: "App",       description: "A minimalist habit tracker that turns daily streaks into a quietly satisfying ritual.", image: "", html: demo("Tempo", "Everything runs locally. Nothing ever leaves the page.", "radial-gradient(circle at 40% 70%,#3c9cc4,#0f2230)") },
+  { name: "Cartograph",   tag: "Experiment",description: "Turn any dataset into interactive maps in seconds. No GIS degree required.", image: "", html: demo("Cartograph", "Swap this for your real project HTML whenever you're ready.", "radial-gradient(circle at 60% 40%,#3cc48a,#0f2a20)") }
+];
+
+/* ▼ Your admin PIN. Change these 4 digits to whatever you want. ▼ */
+const ADMIN_PIN = "0512";
+/* ▲▲▲  END OF THINGS YOU MIGHT EDIT BY HAND  ▲▲▲ ---------------------------- */
+
+
+/* ---------- Theme ---------- */
+const THEME_KEY = "meroscript.theme";
+const themeToggle = document.getElementById("themeToggle");
+function applyTheme (t) {
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  themeToggle.innerHTML = `<i data-lucide="${t === "dark" ? "moon" : "sun"}"></i>`;
+  if (window.lucide) lucide.createIcons();
+}
+(function initTheme () { let t = "dark"; try { t = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {} document.documentElement.setAttribute("data-theme", t); })();
+themeToggle.addEventListener("click", () => { const cur = document.documentElement.getAttribute("data-theme"); applyTheme(cur === "dark" ? "light" : "dark"); });
+
+/* ---------- Engine ---------- */
+const STORE_KEY = "meroscript.projects.v4";
+const SITE_DATA_KEY = "meroscript.sitedata.v1"; // where each mini-site's own localStorage lives
+const BRAND = "MeroScript";
+
+const genId = () => "p" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+let projects = loadProjects();
+function loadProjects () {
+  let list;
+  try { const raw = localStorage.getItem(STORE_KEY); list = raw ? JSON.parse(raw) : structuredClone(defaultProjects); }
+  catch (e) { list = structuredClone(defaultProjects); }
+  list.forEach(p => { if (!p.id) p.id = genId(); });
+  return list;
+}
+
+/* Mini-site data (the localStorage each embedded site writes) is kept in the
+   MAIN site's storage, keyed by the card's stable id. */
+function loadSiteData () { try { return JSON.parse(localStorage.getItem(SITE_DATA_KEY) || "{}"); } catch (e) { return {}; } }
+function saveSiteData (all) { try { localStorage.setItem(SITE_DATA_KEY, JSON.stringify(all)); } catch (e) {} }
+
+let saveTimer = null;
+function autosave () {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(projects)); }
+    catch (e) { alert("Couldn't save — storage may be full (large HTML/image files can exceed the browser limit)."); }
+    const chip = document.getElementById("saveChip");
+    if (chip) { chip.classList.add("show"); clearTimeout(chip._t); chip._t = setTimeout(() => chip.classList.remove("show"), 1600); }
+    renderCards();
+  }, 250);
+}
+
+(function buildWordmark () { const wm = document.getElementById("wordmark"); [...BRAND].forEach((ch, i) => { const s = document.createElement("span"); s.textContent = ch; s.style.setProperty("--i", i); wm.appendChild(s); }); })();
+
+const covers = [ [22, 332], [265, 315], [70, 25], [190, 250], [140, 90], [300, 350] ];
+function coverMarkup (p, i) {
+  const [h1, h2] = covers[i % covers.length];
+  if (p.image) return `<img src="${p.image}" alt="${escapeAttr(p.name)} cover" loading="lazy" />`;
+  return `<div class="fallback" style="background:
+      radial-gradient(circle at 28% 24%, oklch(72% 0.17 ${h1} / 0.95), transparent 60%),
+      radial-gradient(circle at 82% 82%, oklch(60% 0.22 ${h2} / 0.95), transparent 58%),
+      oklch(26% 0.03 285)"><span>${escapeHtml((p.name || "?").trim().charAt(0))}</span></div>`;
+}
+
+function renderCards () {
+  const grid = document.getElementById("grid");
+  if (!projects.length) { grid.innerHTML = `<div class="empty">No projects yet. Open the Admin Panel to add one.</div>`; return; }
+  grid.innerHTML = projects.map((p, i) => {
+    const hasSite = p.html && p.html.trim();
+    const tag = (p.tag || "").trim();
+    return `
+    <article class="card" style="--i:${i}">
+      <div class="card-cover">
+        ${tag ? `<span class="badge-html"><i data-lucide="code-2"></i> ${escapeHtml(tag)}</span>` : ``}
+        ${coverMarkup(p, i)}
+      </div>
+      <div class="card-body">
+        <h3>${escapeHtml(p.name)}</h3>
+        <p>${escapeHtml(p.description)}</p>
+        <button class="run" data-run="${i}" ${hasSite ? "" : "disabled title='No site uploaded yet'"}>Run <i data-lucide="play"></i></button>
+      </div>
+    </article>`;
+  }).join("");
+  if (window.lucide) lucide.createIcons();
+  const io = new IntersectionObserver((entries) => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); } }); }, { threshold: 0.15 });
+  document.querySelectorAll(".card").forEach(c => io.observe(c));
+  grid.querySelectorAll("[data-run]").forEach(btn => { btn.addEventListener("click", () => { const p = projects[+btn.dataset.run]; if (p.html && p.html.trim()) openViewer(p); }); });
+}
+
+function escapeHtml (s = "") { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function escapeAttr (s = "") { return escapeHtml(s); }
+document.getElementById("year").textContent = new Date().getFullYear();
+renderCards();
+
+/* ---------- In-page site viewer + storage bridge ---------- */
+const viewer = document.getElementById("viewer");
+const viewerFrame = document.getElementById("viewerFrame");
+const viewerTitle = document.getElementById("viewerTitle");
+const viewerToggle = document.getElementById("viewerToggle");
+let currentRunId = null;
+
+/* Inject a localStorage shim so the mini-site's own storage is seeded from,
+   and synced back to, MeroScript's storage (survives across runs). */
+function buildRunDoc (p) {
+  const seed = loadSiteData()[p.id] || {};
+  const shim =
+    "<script>(function(){var s=" + JSON.stringify(seed) + ";" +
+    "function sync(){try{parent.postMessage({__mero:'ls',data:s},'*');}catch(e){}}" +
+    "var api={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(s,k)?s[k]:null;}," +
+    "setItem:function(k,v){s[String(k)]=String(v);sync();}," +
+    "removeItem:function(k){delete s[String(k)];sync();}," +
+    "clear:function(){for(var k in s)delete s[k];sync();}," +
+    "key:function(i){return Object.keys(s)[i]!==undefined?Object.keys(s)[i]:null;}};" +
+    "Object.defineProperty(api,'length',{get:function(){return Object.keys(s).length;}});" +
+    "try{Object.defineProperty(window,'localStorage',{value:api,configurable:true});}catch(e){}" +
+    "})();<\/script>";
+  let html = p.html || "";
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + shim);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + "<head>" + shim + "</head>");
+  return shim + html;
+}
+
+window.addEventListener("message", (e) => {
+  const d = e.data;
+  if (d && d.__mero === "ls" && currentRunId) {
+    const all = loadSiteData();
+    all[currentRunId] = d.data;
+    saveSiteData(all);
+  }
+});
+
+function openViewer (p) {
+  currentRunId = p.id;
+  viewerTitle.textContent = p.name || "Project";
+  viewerFrame.srcdoc = buildRunDoc(p);
+  viewer.classList.add("open");
+  viewer.classList.remove("bar-open");   // top bar starts hidden while running
+  viewer.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+function closeViewer () { viewer.classList.remove("open"); viewer.classList.remove("bar-open"); viewer.setAttribute("aria-hidden", "true"); viewerFrame.srcdoc = ""; currentRunId = null; document.body.style.overflow = ""; }
+viewerToggle.addEventListener("click", () => viewer.classList.toggle("bar-open"));
+document.getElementById("viewerBack").addEventListener("click", closeViewer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer(); });
+
+/* ---------- Enter transition ---------- */
+const intro = document.getElementById("intro");
+const page  = document.getElementById("page");
+const enterBtn = document.getElementById("enterBtn");
+enterBtn.addEventListener("click", (ev) => {
+  const r = document.createElement("span"); r.className = "ripple";
+  const rect = enterBtn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 2.4;
+  r.style.width = r.style.height = size + "px";
+  r.style.left = (ev.clientX - rect.left) + "px"; r.style.top = (ev.clientY - rect.top) + "px";
+  enterBtn.appendChild(r); setTimeout(() => r.remove(), 700);
+  page.classList.add("revealed"); page.setAttribute("aria-hidden", "false");
+  document.body.classList.remove("intro-open");
+  requestAnimationFrame(() => intro.classList.add("leaving"));
+  intro.addEventListener("transitionend", () => { intro.style.display = "none"; stopFx(); }, { once: true });
+  setTimeout(() => { intro.style.display = "none"; stopFx(); }, 1400);
+});
+
+/* ---------- PIN gate ---------- */
+const pinDialog = document.getElementById("pinDialog");
+const adminDialog = document.getElementById("adminDialog");
+const pinInput = document.getElementById("pinInput");
+const pinDots = document.getElementById("pinDots");
+const pinErr = document.getElementById("pinErr");
+const pinCard = document.getElementById("pinCard");
+document.getElementById("adminOpen").addEventListener("click", () => { pinInput.value = ""; syncDots(); pinErr.textContent = ""; pinDialog.showModal(); setTimeout(() => pinInput.focus(), 50); });
+function syncDots () { const n = pinInput.value.length; [...pinDots.children].forEach((d, i) => d.classList.toggle("on", i < n)); }
+function tryPin () { if (pinInput.value.length < 4) return; if (pinInput.value === ADMIN_PIN) { pinDialog.close(); openAdmin(); } else { pinErr.textContent = "Wrong PIN. Try again."; pinCard.classList.remove("shake"); void pinCard.offsetWidth; pinCard.classList.add("shake"); pinInput.value = ""; syncDots(); } }
+pinInput.addEventListener("input", () => { pinInput.value = pinInput.value.replace(/\D/g, "").slice(0,4); syncDots(); pinErr.textContent = ""; if (pinInput.value.length === 4) setTimeout(tryPin, 120); });
+document.getElementById("pinPad").addEventListener("click", (e) => { const k = e.target.closest("button")?.dataset.k; if (!k) return; if (k === "back") pinInput.value = pinInput.value.slice(0, -1); else if (k === "clear") pinInput.value = ""; else if (/\d/.test(k) && pinInput.value.length < 4) pinInput.value += k; syncDots(); pinErr.textContent = ""; if (pinInput.value.length === 4) setTimeout(tryPin, 120); });
+pinDialog.addEventListener("click", (e) => { if (e.target === pinDialog) pinDialog.close(); });
+
+/* ---------- Delete confirm dialog ---------- */
+const confirmDialog = document.getElementById("confirmDialog");
+const confirmText = document.getElementById("confirmText");
+let pendingDelete = null;
+document.getElementById("confirmCancel").addEventListener("click", () => confirmDialog.close());
+confirmDialog.addEventListener("click", (e) => { if (e.target === confirmDialog) confirmDialog.close(); });
+document.getElementById("confirmOk").addEventListener("click", () => {
+  if (pendingDelete === null) return;
+  const p = projects[pendingDelete];
+  // also drop this card's mini-site data
+  const all = loadSiteData(); if (p && all[p.id]) { delete all[p.id]; saveSiteData(all); }
+  projects.splice(pendingDelete, 1);
+  pendingDelete = null;
+  confirmDialog.close();
+  autosave(); renderEditors();
+});
+
+/* ---------- Admin panel + CRUD + autosave ---------- */
+document.getElementById("adminClose").addEventListener("click", () => adminDialog.close());
+adminDialog.addEventListener("click", (e) => { if (e.target === adminDialog) adminDialog.close(); });
+function openAdmin () { renderEditors(); adminDialog.showModal(); }
+
+function renderEditors () {
+  const wrap = document.getElementById("editors");
+  document.getElementById("count").textContent = `${projects.length} project${projects.length === 1 ? "" : "s"}`;
+  if (!projects.length) { wrap.innerHTML = `<div class="empty">No cards yet. Hit “Add project” to create your first one.</div>`; return; }
+  wrap.innerHTML = projects.map((p, i) => {
+    const thumb = p.image ? `<img class="thumb" src="${escapeAttr(p.image)}" alt="" />` : `<div class="thumb">${escapeHtml((p.name || "?").charAt(0))}</div>`;
+    return `
+    <details class="editor" data-i="${i}">
+      <summary>
+        ${thumb}
+        <div class="meta"><strong>${escapeHtml(p.name || "Untitled")}</strong><small>${p.html && p.html.trim() ? "Mini-site ready" : "No site uploaded"}</small></div>
+        <span class="chev"><i data-lucide="chevron-right"></i></span>
+      </summary>
+      <div class="editor-fields">
+        <div class="field"><label>Name</label><input type="text" data-f="name" value="${escapeAttr(p.name)}" placeholder="Project name" /></div>
+        <div class="field"><label>Tag (badge on the card)</label><input type="text" data-f="tag" value="${escapeAttr(p.tag || "")}" placeholder="e.g. Mini-site, Tool, App" maxlength="24" /><span class="hint">Leave empty to hide the badge.</span></div>
+        <div class="field full"><label>Description</label><input type="text" data-f="description" value="${escapeAttr(p.description)}" placeholder="Short one-liner" /></div>
+        <div class="field full">
+          <label>Cover image (optional)</label>
+          <div class="filerow"><span class="btn file-btn"><i data-lucide="upload"></i> Upload image<input type="file" accept="image/*" data-file="image" /></span><span class="fname" data-imgname>${p.image ? "Image set" : "Auto gradient cover"}</span></div>
+          <input type="text" data-f="image" value="${escapeAttr(p.image)}" placeholder="…or paste an image URL" style="margin-top:8px;" />
+        </div>
+        <div class="field full">
+          <label>Mini-site HTML — runs inside MeroScript</label>
+          <div class="filerow">
+            <span class="btn file-btn"><i data-lucide="file-code"></i> Upload .html file<input type="file" accept=".html,text/html" data-file="html" /></span>
+            <span class="fname" data-htmlname>${p.html && p.html.trim() ? "HTML saved — Run plays it here" : "None"}</span>
+            ${p.html && p.html.trim() ? `<button class="btn btn-ghost" data-clearhtml><i data-lucide="trash-2"></i> Remove HTML</button>` : ``}
+          </div>
+          <textarea data-f="html" placeholder="…or paste HTML here. Run plays it inside the site.">${escapeHtml(p.html || "")}</textarea>
+        </div>
+      </div>
+      <div class="editor-foot">
+        ${p.html && p.html.trim() ? `<button class="btn" data-preview="${i}"><i data-lucide="play"></i> Preview</button>` : `<span></span>`}
+        <button class="btn btn-danger" data-del="${i}"><i data-lucide="trash-2"></i> Delete card</button>
+      </div>
+    </details>`;
+  }).join("");
+  if (window.lucide) lucide.createIcons();
+  bindEditors();
+}
+
+function bindEditors () {
+  const wrap = document.getElementById("editors");
+  wrap.querySelectorAll("[data-f]").forEach(el => { el.addEventListener("input", () => { const i = +el.closest(".editor").dataset.i; projects[i][el.dataset.f] = el.value; const det = el.closest(".editor"); if (el.dataset.f === "name") det.querySelector(".meta strong").textContent = el.value || "Untitled"; autosave(); }); });
+  wrap.querySelectorAll("[data-file]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const file = inp.files[0]; if (!file) return;
+      const i = +inp.closest(".editor").dataset.i; const kind = inp.dataset.file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        projects[i][kind] = reader.result;
+        if (kind === "image") { inp.closest(".editor").querySelector('[data-f="image"]').value = reader.result; inp.closest(".editor").querySelector("[data-imgname]").textContent = file.name; }
+        else if (kind === "html") { inp.closest(".editor").querySelector('[data-f="html"]').value = reader.result; inp.closest(".editor").querySelector("[data-htmlname]").textContent = file.name + " — Run plays it here"; }
+        autosave(); renderEditors();
+      };
+      if (kind === "image") reader.readAsDataURL(file); else reader.readAsText(file);
+    });
+  });
+  wrap.querySelectorAll("[data-clearhtml]").forEach(btn => { btn.addEventListener("click", () => { const i = +btn.closest(".editor").dataset.i; projects[i].html = ""; autosave(); renderEditors(); }); });
+  wrap.querySelectorAll("[data-preview]").forEach(btn => { btn.addEventListener("click", () => { adminDialog.close(); openViewer(projects[+btn.dataset.preview]); }); });
+  wrap.querySelectorAll("[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = +btn.dataset.del;
+      pendingDelete = i;
+      confirmText.textContent = `“${projects[i].name || "Untitled"}” and its saved data will be permanently removed.`;
+      confirmDialog.showModal();
+    });
+  });
+}
+
+document.getElementById("addBtn").addEventListener("click", () => { projects.push({ id: genId(), name: "New project", tag: "Mini-site", description: "", image: "", html: "" }); autosave(); renderEditors(); const eds = document.querySelectorAll(".editor"); const last = eds[eds.length - 1]; if (last) { last.open = true; last.scrollIntoView({ behavior: "smooth", block: "center" }); last.querySelector("input")?.focus(); } });
+
+/* ---------- Particle field ---------- */
+let fxRunning = true;
+function stopFx () { fxRunning = false; }
+(function particles () {
+  const canvas = document.getElementById("fx"); const ctx = canvas.getContext("2d");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w, h, dpr, parts = [];
+  const sprite = document.createElement("canvas"); const S = 64; sprite.width = sprite.height = S;
+  const sctx = sprite.getContext("2d");
+  const g = sctx.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
+  g.addColorStop(0, "oklch(85% 0.12 60 / 0.9)"); g.addColorStop(0.4, "oklch(70% 0.2 340 / 0.35)"); g.addColorStop(1, "transparent");
+  sctx.fillStyle = g; sctx.fillRect(0, 0, S, S);
+  function resize () { dpr = Math.min(window.devicePixelRatio || 1, 2); w = canvas.width = innerWidth * dpr; h = canvas.height = innerHeight * dpr; canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px"; const count = reduce ? 0 : Math.min(70, Math.floor(innerWidth / 22)); parts = Array.from({ length: count }, () => ({ x: Math.random()*w, y: Math.random()*h, r: (Math.random()*22+8)*dpr, vx: (Math.random()-0.5)*0.22*dpr, vy: (Math.random()-0.5)*0.22*dpr, a: Math.random()*0.5+0.2 })); }
+  resize(); addEventListener("resize", resize);
+  (function loop () { if (!fxRunning) return; ctx.clearRect(0,0,w,h); ctx.globalCompositeOperation = "lighter"; for (const p of parts) { p.x += p.vx; p.y += p.vy; if (p.x < -60) p.x = w+60; if (p.x > w+60) p.x = -60; if (p.y < -60) p.y = h+60; if (p.y > h+60) p.y = -60; ctx.globalAlpha = p.a; ctx.drawImage(sprite, p.x-p.r, p.y-p.r, p.r*2, p.r*2); } ctx.globalAlpha = 1; requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
